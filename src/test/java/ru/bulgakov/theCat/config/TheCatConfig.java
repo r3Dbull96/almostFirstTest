@@ -8,9 +8,6 @@ import org.aeonbits.owner.Config;
         "classpath:config/theCat.properties"
 })
 public interface TheCatConfig extends Config {
-
     String xApiKey();
-
     String catBaseUrl();
-
 }
