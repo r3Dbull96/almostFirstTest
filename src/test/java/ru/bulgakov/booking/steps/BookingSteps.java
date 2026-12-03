@@ -8,7 +8,6 @@ import ru.bulgakov.booking.dto.BookingDTO;
 import ru.bulgakov.booking.dto.BookingId;
 import ru.bulgakov.booking.dto.CreateBookingResponse;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static io.qameta.allure.Allure.step;
