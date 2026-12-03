@@ -3,14 +3,12 @@ package ru.bulgakov.booking;
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.response.Response;
 import net.datafaker.Faker;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Tags;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import ru.bulgakov.booking.config.BookingConfig;
 import ru.bulgakov.booking.dto.*;
 import ru.bulgakov.booking.steps.BookingSteps;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +23,7 @@ public class BookingPositiveTest extends BaseApiTest {
 
     private final BookingApiClient bookingApiClient = new BookingApiClient();
     private final BookingSteps bookingSteps = new BookingSteps();
+    private final List<Integer> createdBookingIds = new ArrayList<>();
 
 
     @Test
@@ -47,6 +46,7 @@ public class BookingPositiveTest extends BaseApiTest {
 
         CreateBookingResponse createBookingResponse = response.as(CreateBookingResponse.class);
         assertThat(createBookingResponse).isNotNull();
+        createdBookingIds.add(createBookingResponse.getBookingid());
 
         BookingSteps.bookingShouldBeEqual(booking, createBookingResponse.getBooking());
     }
@@ -57,7 +57,9 @@ public class BookingPositiveTest extends BaseApiTest {
     void getBookingTest() {
         CreateBookingResponse createResponse = bookingSteps.createBooking();
 
-        Response getResponse = bookingApiClient.getBooking(createResponse.getBookingid());
+        createdBookingIds.add(createResponse.getBookingid());
+
+        Response getResponse = bookingApiClient.getBooking(createdBookingIds.get(0));
         assertThat(getResponse.getStatusCode()).isEqualTo(200);
 
         BookingSteps.bookingShouldBeEqual(createResponse.getBooking(), getResponse.as(BookingDTO.class));
@@ -69,24 +71,24 @@ public class BookingPositiveTest extends BaseApiTest {
         int bookingsQuantity = 5;
         String lastname = faker.name().lastName();
 
-        List<Integer> bookingIds = bookingSteps.generateBookings(bookingsQuantity, lastname);
+        bookingSteps.generateBookings(bookingsQuantity, lastname, createdBookingIds);
 
         Response resp = bookingApiClient.getBookingsWithFilters(Map.of("lastname", lastname));
         assertThat(resp.getStatusCode()).isEqualTo(200);
 
         List<BookingId> bookings = resp.as(new TypeRef<List<BookingId>>() {});
-        BookingSteps.bookingListShouldBeValid(bookings, bookingIds, bookingsQuantity);
+        BookingSteps.bookingListShouldBeValid(bookings, createdBookingIds, bookingsQuantity);
     }
 
     @Test
     @Tags({@Tag("api"), @Tag("positive")})
     @DisplayName("Полное обновление бронирования")
     void updateBookingTest() {
-        Integer bookingId = bookingSteps.createBooking().getBookingid();
+        createdBookingIds.add(bookingSteps.createBooking().getBookingid());
 
         BookingDTO newBooking = randomBooking();
 
-        Response updateResponse = bookingApiClient.updateBooking(newBooking, bookingId);
+        Response updateResponse = bookingApiClient.updateBooking(newBooking, createdBookingIds.get(0));
         assertThat(updateResponse.getStatusCode()).isEqualTo(200);
 
         BookingDTO updatedBookingDTO = updateResponse.as(BookingDTO.class);
@@ -98,14 +100,14 @@ public class BookingPositiveTest extends BaseApiTest {
     @Tags({@Tag("api"), @Tag("positive")})
     @DisplayName("Частичное обновление бронирования")
     void partialUpdateBookingTest() {
-        Integer bookingId = bookingSteps.createBooking().getBookingid();
+        createdBookingIds.add(bookingSteps.createBooking().getBookingid());
 
         BookingDTO newBooking = new BookingDTO(
                 faker.football().players(),
                 faker.number().numberBetween(10001, 12000),
                 "2026-02-01");
 
-        Response updateResponse = bookingApiClient.partialUpdateBooking(newBooking, bookingId);
+        Response updateResponse = bookingApiClient.partialUpdateBooking(newBooking, createdBookingIds.get(0));
         assertThat(updateResponse.getStatusCode()).isEqualTo(200);
 
         BookingDTO updatedBookingDTO = updateResponse.as(BookingDTO.class);
@@ -132,5 +134,50 @@ public class BookingPositiveTest extends BaseApiTest {
 
         Response getResp = bookingApiClient.getBooking(bookingId);
         assertThat(getResp.getStatusCode()).isEqualTo(404);
+    }
+
+
+    @Test
+    @Tags({@Tag("api"), @Tag("positive")})
+    @DisplayName("Обновление имени в бронировании")
+    void updateFirstnameFromBookingTest() {
+        CreateBookingResponse bookingResponse = bookingSteps.createBooking();
+
+        createdBookingIds.add(bookingResponse.getBookingid());
+
+        BookingDTO newBookingName = BookingDTO.builder()
+                .firstname(faker.gameOfThrones().dragon())
+                .build();
+
+        Response updateResponse = bookingApiClient.partialUpdateBooking(newBookingName, createdBookingIds.get(0));
+        assertThat(updateResponse.getStatusCode()).isEqualTo(200);
+
+        BookingDTO expectedBooking = BookingDTO.builder()
+                .firstname(newBookingName.getFirstname())
+                .additionalneeds(bookingResponse.getBooking().getAdditionalneeds())
+                .depositpaid(bookingResponse.getBooking().getDepositpaid())
+                .bookingdates(bookingResponse.getBooking().getBookingdates())
+                .lastname(bookingResponse.getBooking().getLastname())
+                .totalprice(bookingResponse.getBooking().getTotalprice())
+                .build();
+
+        Response actualResponse = bookingApiClient.getBooking(createdBookingIds.get(0));
+        assertThat(actualResponse.getStatusCode()).isEqualTo(200);
+
+        BookingDTO actualBooking = actualResponse.as(BookingDTO.class);
+
+        BookingSteps.bookingShouldBeEqual(expectedBooking, actualBooking);
+    }
+
+    @AfterEach
+    void cleanup() {
+        assertAll(
+                "Удаление тестовых бронирований",
+                createdBookingIds.stream()
+                        .map(id -> () ->
+                                assertThat(bookingApiClient.deleteBooking(id).statusCode())
+                                        .as("Удаление бронирования id=%s", id)
+                                        .isEqualTo(201))
+        );
     }
 }

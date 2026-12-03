@@ -33,16 +33,14 @@ public class BookingSteps {
     }
 
     @Step("Сгенерировать {bookingsQuantity} бронирований с фамилией {lastname}")
-    public List<Integer> generateBookings(int bookingsQuantity, String lastname) {
-        List<Integer> bookingIds = new ArrayList<>();
-        for (int i = 0; i < bookingsQuantity; i++) {
+    public void generateBookings(int quantity, String lastname, List<Integer> createdBookingIds) {
+        for (int i = 0; i < quantity; i++) {
             BookingDTO booking = randomBooking();
             booking.setLastname(lastname);
 
-            Integer bookingId = createBooking(booking).getBookingid();
-            bookingIds.add(bookingId);
+            Integer id = createBooking(booking).getBookingid();
+            createdBookingIds.add(id);
         }
-        return bookingIds;
     }
 
     @Step("Проверить соответствие всех полей в ответе")
