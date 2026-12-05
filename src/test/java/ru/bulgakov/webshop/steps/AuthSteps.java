@@ -4,9 +4,6 @@ import net.datafaker.Faker;
 import ru.bulgakov.webshop.pages.WsRegistrationPage;
 
 import static com.codeborne.selenide.Selenide.open;
-import static io.qameta.allure.Allure.step;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static ru.bulgakov.webshop.config.Config.WEB_SHOP_REGISTRATION_URL;
 
 public class AuthSteps {

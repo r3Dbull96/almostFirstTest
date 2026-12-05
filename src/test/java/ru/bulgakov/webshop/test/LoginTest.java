@@ -11,7 +11,6 @@ import ru.bulgakov.webshop.TestBase;
 import ru.bulgakov.webshop.pages.HomePage;
 import ru.bulgakov.webshop.pages.WsLoginPage;
 import ru.bulgakov.webshop.pages.WsRegistrationPage;
-import ru.bulgakov.webshop.pages.BasePage;
 
 import static com.codeborne.selenide.Selenide.*;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
