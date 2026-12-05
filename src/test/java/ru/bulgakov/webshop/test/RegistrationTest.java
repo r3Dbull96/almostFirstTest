@@ -10,8 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import ru.bulgakov.webshop.TestBase;
+import ru.bulgakov.webshop.pages.HomePage;
 import ru.bulgakov.webshop.pages.WsRegistrationPage;
-import ru.bulgakov.webshop.pages.WsWelcomePage;
 
 import java.util.stream.Stream;
 
@@ -40,7 +40,7 @@ public class RegistrationTest extends TestBase {
         String password = faker.harryPotter().character() + faker.number().positive();
         String email = faker.internet().emailAddress();
 
-        open(WEB_SHOP_URL, WsWelcomePage.class)
+        open(WEB_SHOP_URL, HomePage.class)
                 .openRegistration()
                 .verifyRegistrationOpened()
                 .selectMaleGender()
@@ -61,7 +61,7 @@ public class RegistrationTest extends TestBase {
     @Link(name = "TASK-127", url = "https://task-127.com")
     @MethodSource("getInvalidCredentialsProvider")
     void fieldsValidationErrorsDuringRegistrationTest(String email, String password, String confirmPassword) {
-        WsRegistrationPage registrationPage = open(WEB_SHOP_URL, WsWelcomePage.class)
+        WsRegistrationPage registrationPage = open(WEB_SHOP_URL, HomePage.class)
                 .openRegistration()
                 .verifyRegistrationOpened()
                 .selectMaleGender()

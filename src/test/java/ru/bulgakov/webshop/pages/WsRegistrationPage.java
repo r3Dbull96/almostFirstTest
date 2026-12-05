@@ -7,7 +7,7 @@ import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
-public class WsRegistrationPage {
+public class WsRegistrationPage extends BasePage {
 
     private final SelenideElement maleGenderRadio = $("input#gender-male");
     private final SelenideElement pageTitle = $("div.page-title");

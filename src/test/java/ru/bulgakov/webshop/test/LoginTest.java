@@ -8,9 +8,10 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import ru.bulgakov.webshop.TestBase;
+import ru.bulgakov.webshop.pages.HomePage;
 import ru.bulgakov.webshop.pages.WsLoginPage;
 import ru.bulgakov.webshop.pages.WsRegistrationPage;
-import ru.bulgakov.webshop.pages.WsWelcomePage;
+import ru.bulgakov.webshop.pages.BasePage;
 
 import static com.codeborne.selenide.Selenide.*;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
@@ -48,7 +49,7 @@ public class LoginTest extends TestBase {
         @Link(name = "TASK-124", url = "https://task-124.com")
         @DisplayName("Успешный логин под новым пользователем")
         void successLoginTest() {
-            open(WEB_SHOP_URL, WsWelcomePage.class)
+            open(WEB_SHOP_URL, HomePage.class)
                     .openLogin()
                     .checkLoginPageIsOpened()
                     .enterEmail(email)

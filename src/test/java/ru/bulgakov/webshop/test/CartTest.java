@@ -1,6 +1,5 @@
 package ru.bulgakov.webshop.test;
 
-import com.codeborne.selenide.Configuration;
 import io.qameta.allure.Link;
 import io.qameta.allure.Owner;
 import io.qameta.allure.Severity;
@@ -8,20 +7,23 @@ import net.datafaker.Faker;
 import org.junit.jupiter.api.*;
 import ru.bulgakov.webshop.TestBase;
 import ru.bulgakov.webshop.pages.CartPage;
+import ru.bulgakov.webshop.pages.HomePage;
 import ru.bulgakov.webshop.pages.ProductPage;
-import ru.bulgakov.webshop.pages.WsWelcomePage;
 import ru.bulgakov.webshop.steps.AuthSteps;
+import ru.bulgakov.webshop.steps.CartSteps;
 
 import static com.codeborne.selenide.Selenide.*;
 import static io.qameta.allure.Allure.step;
 import static io.qameta.allure.SeverityLevel.CRITICAL;
 import static java.util.Locale.US;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static ru.bulgakov.webshop.config.Config.WEB_SHOP_URL;
 
 public class CartTest extends TestBase {
     private final AuthSteps authSteps = new AuthSteps();
+    private final CartSteps cartSteps = new CartSteps();
     private static final Faker faker = new Faker();
 
     @BeforeEach
@@ -38,7 +40,7 @@ public class CartTest extends TestBase {
     void addItemsToCartTest() {
         int processorIndex = 0; // 0 = slow, 1 = medium, 2 = fast
 
-        ProductPage productPage = open(WEB_SHOP_URL, WsWelcomePage.class)
+        ProductPage productPage = open(WEB_SHOP_URL, HomePage.class)
                 .goToCatalogFromMenu(1, "Desktops")
                 .goToProductCard(1);
 
@@ -54,7 +56,7 @@ public class CartTest extends TestBase {
                 .checkChangeCartCounter(quantity)
                 .goToCart();
 
-        float processorPrice = getProcessorPrice(processorIndex);
+        float processorPrice = CartSteps.getProcessorPrice(processorIndex);
         String expectedTotal = String.format(US, "%.2f",
                 (Float.parseFloat(expectedProductPrice) + processorPrice) * Float.parseFloat(quantity));
 
@@ -68,12 +70,28 @@ public class CartTest extends TestBase {
         );
     }
 
-    private float getProcessorPrice(int processorIndex) {
-        return switch (processorIndex) {
-            case 0 -> 0f;
-            case 1 -> 15f;
-            case 2 -> 100f;
-            default -> throw new IllegalArgumentException("Unknown processor index: " + processorIndex);
-        };
+    @Test
+    @Tags({@Tag("positive"), @Tag("ws-site")})
+    @Severity(CRITICAL)
+    @Owner("george_kiselev")
+    @Link(name = "TASK-124", url = "https://task-124.com")
+    @DisplayName("Удаление товаров из корзины")
+    void deleteItemsFromCartTest() {
+        cartSteps.addItemsToCart();
+
+        CartPage cartPage = new CartPage();
+
+        cartPage.markRemovableItems()
+                .clickUpdateCartButton()
+                .checkProductCardIsRemovedFromTheCart();
+
+        assertAll(
+                () -> assertThat(cartPage.receiveMessageOfEmptyCart())
+                        .as("Проверить сообщение о том что корзина была очищена")
+                        .isEqualTo("Your Shopping Cart is empty!"),
+                () -> assertThat(cartPage.getProductCounterFromMenu())
+                        .as("Проверить что количество товаров равно 0")
+                        .isEqualTo("(0)")
+        );
     }
 }
