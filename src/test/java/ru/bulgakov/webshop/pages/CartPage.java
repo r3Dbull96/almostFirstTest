@@ -47,8 +47,14 @@ public class CartPage extends BasePage {
     }
 
     @Step("Проверить что карточка товара удалена из корзины")
-    public CartPage checkProductCardIsRemovedFromTheCart(){
+    public void checkProductCardIsRemovedFromTheCart(){
         productCardFromTheCart.shouldNot(exist);
+    }
+
+    @Step("Изменить количество товара на " + "{0}")
+    public CartPage updateProductQuantity(String quantity){
+        productQuantity.clear();
+        productQuantity.setValue(quantity);
         return this;
     }
 }

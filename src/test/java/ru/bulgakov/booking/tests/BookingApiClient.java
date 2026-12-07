@@ -1,4 +1,4 @@
-package ru.bulgakov.booking;
+package ru.bulgakov.booking.tests;
 
 import io.qameta.allure.Step;
 import io.restassured.builder.RequestSpecBuilder;
@@ -104,6 +104,15 @@ public class BookingApiClient {
     public Response deleteBooking(Integer id) {
         return  given(spec)
                 .cookie("token", getToken())
+                .pathParam("BOOKING_ID", id)
+                .delete( "/booking/{BOOKING_ID}")
+                .then()
+                .extract().response();
+    }
+
+    @Step("Удаление бронирования без авторизации, id={id}")
+    public Response deleteBookingWithoutAuth(Integer id) {
+        return  given(spec)
                 .pathParam("BOOKING_ID", id)
                 .delete( "/booking/{BOOKING_ID}")
                 .then()

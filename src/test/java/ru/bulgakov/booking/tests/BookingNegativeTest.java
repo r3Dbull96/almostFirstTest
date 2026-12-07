@@ -1,10 +1,7 @@
-package ru.bulgakov.booking;
+package ru.bulgakov.booking.tests;
 
 import io.restassured.response.Response;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Tags;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -13,9 +10,12 @@ import ru.bulgakov.booking.dto.BookingDTO;
 import ru.bulgakov.booking.dto.CreateBookingResponse;
 import ru.bulgakov.booking.steps.BookingSteps;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 public class BookingNegativeTest extends BaseApiTest {
     /*
@@ -26,6 +26,7 @@ public class BookingNegativeTest extends BaseApiTest {
      */
 
     private final BookingApiClient bookingApiClient = new BookingApiClient();
+    private final List<Integer> createdBookingIds = new ArrayList<>();
 
 
     @ParameterizedTest(name = "Ошибки валидации полей при авторизации")
@@ -80,6 +81,7 @@ public class BookingNegativeTest extends BaseApiTest {
         assertThat(response.getStatusCode()).isEqualTo(200);
 
         CreateBookingResponse createBookingResponse = response.as(CreateBookingResponse.class);
+        createdBookingIds.add(createBookingResponse.getBookingid());
 
         BookingSteps.bookingShouldBeEqual(request, createBookingResponse.getBooking());
     }
@@ -95,6 +97,38 @@ public class BookingNegativeTest extends BaseApiTest {
         assertThat(errorText).isEqualTo("Internal Server Error");
     }
 
+    @Test
+    @Tags({@Tag("api"), @Tag("negative")})
+    @DisplayName("Ошибка при удалении бронирования без авторизации")
+    void errorDeleteBookingWithoutAuthTest() {
+        Response response = bookingApiClient.createBooking(BookingSteps.randomBooking());
+        assertThat(response.getStatusCode())
+                .as("Проверка статус кода создания бронирования")
+                .isEqualTo(200);
+
+        CreateBookingResponse createdBooking = response.as(CreateBookingResponse.class);
+        createdBookingIds.add(createdBooking.getBookingid());
+
+
+        Response deleteBookingResponse = bookingApiClient.deleteBookingWithoutAuth(createdBooking.getBookingid());
+        assertThat(deleteBookingResponse.getStatusCode())
+                .as("Проверка статус кода удаления бронирования")
+                .isEqualTo(403);
+
+        String errorText = deleteBookingResponse.getBody().asString();
+
+        assertThat(errorText)
+                .as("Проверка текста ответа запроса на удаление бронирования")
+                .isEqualTo("Forbidden");
+
+        Response getBookingResponse = bookingApiClient.getBooking(createdBooking.getBookingid());
+        assertThat(getBookingResponse.getStatusCode())
+                .as("Проверка статус кода получения бронирования")
+                .isEqualTo(200);
+
+        BookingSteps.bookingShouldBeEqual(createdBooking.getBooking(), getBookingResponse.as(BookingDTO.class));
+    }
+
 
     @Test
     @Tags({@Tag("api"), @Tag("negative")})
@@ -106,9 +140,23 @@ public class BookingNegativeTest extends BaseApiTest {
         assertThat(response.getStatusCode()).isEqualTo(200);
 
         CreateBookingResponse createBookingResponse = response.as(CreateBookingResponse.class);
+        createdBookingIds.add(createBookingResponse.getBookingid());
+
         assertThat(createBookingResponse).isNotNull();
 
         BookingSteps.bookingWithInvalidDatesShouldBeEqual(request, createBookingResponse.getBooking());
+    }
+
+    @AfterEach
+    void cleanup() {
+        assertAll(
+                "Удаление тестовых бронирований",
+                createdBookingIds.stream()
+                        .map(id -> () ->
+                                assertThat(bookingApiClient.deleteBooking(id).statusCode())
+                                        .as("Удаление бронирования id=%s", id)
+                                        .isEqualTo(201))
+        );
     }
 
     static Stream<Arguments> getInvalidCredentials() {

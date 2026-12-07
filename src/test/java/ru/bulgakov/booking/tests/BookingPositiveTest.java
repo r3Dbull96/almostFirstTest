@@ -1,4 +1,4 @@
-package ru.bulgakov.booking;
+package ru.bulgakov.booking.tests;
 
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.response.Response;
@@ -84,9 +84,12 @@ public class BookingPositiveTest extends BaseApiTest {
     @Tags({@Tag("api"), @Tag("positive")})
     @DisplayName("Полное обновление бронирования")
     void updateBookingTest() {
-        createdBookingIds.add(bookingSteps.createBooking().getBookingid());
+        CreateBookingResponse bookingResponse = bookingSteps.createBooking();
+        createdBookingIds.add(bookingResponse.getBookingid());
 
-        BookingDTO newBooking = randomBooking();
+        BookingDTO newBooking = randomBooking().toBuilder()
+                .depositpaid(!bookingResponse.getBooking().getDepositpaid())
+                .build();
 
         Response updateResponse = bookingApiClient.updateBooking(newBooking, createdBookingIds.get(0));
         assertThat(updateResponse.getStatusCode()).isEqualTo(200);
@@ -94,6 +97,11 @@ public class BookingPositiveTest extends BaseApiTest {
         BookingDTO updatedBookingDTO = updateResponse.as(BookingDTO.class);
 
         BookingSteps.bookingShouldBeEqual(newBooking, updatedBookingDTO);
+
+        Response bookingDTOFromGetResponse = bookingApiClient.getBooking(createdBookingIds.get(0));
+        assertThat(bookingDTOFromGetResponse.getStatusCode()).isEqualTo(200);
+
+        BookingSteps.bookingShouldBeEqual(newBooking, bookingDTOFromGetResponse.as(BookingDTO.class));
     }
 
     @Test

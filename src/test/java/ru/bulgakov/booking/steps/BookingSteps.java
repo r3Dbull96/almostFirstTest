@@ -3,11 +3,12 @@ package ru.bulgakov.booking.steps;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 import net.datafaker.Faker;
-import ru.bulgakov.booking.BookingApiClient;
+import ru.bulgakov.booking.tests.BookingApiClient;
 import ru.bulgakov.booking.dto.BookingDTO;
 import ru.bulgakov.booking.dto.BookingId;
 import ru.bulgakov.booking.dto.CreateBookingResponse;
 
+import java.time.Instant;
 import java.util.List;
 
 import static io.qameta.allure.Allure.step;
@@ -24,7 +25,7 @@ public class BookingSteps {
 
     public CreateBookingResponse createBooking(BookingDTO booking) {
         Response response = bookingApiClient.createBooking(booking);
-        step("Проверить что статус код = 200",() ->
+        step("Проверить что статус код = 200", () ->
                 assertThat(response.getStatusCode()).isEqualTo(200));
         assertThat(response.getStatusCode()).isEqualTo(200);
 
@@ -123,8 +124,16 @@ public class BookingSteps {
                 .totalprice(faker.number().numberBetween(1000, 10000))
                 .depositpaid(faker.bool().bool())
                 .bookingdates(BookingDTO.BookingDates.builder()
-                        .checkin("2026-01-01")
-                        .checkout("2027-01-01")
+                        .checkin(faker.timeAndDate().between(
+                                Instant.parse("2027-01-01T00:00:00Z"),
+                                Instant.parse("2037-01-01T00:00:00Z"),
+                                "yyyy-MM-dd"
+                        ))
+                        .checkout(faker.timeAndDate().between(
+                                Instant.parse("2037-02-01T00:00:00Z"),
+                                Instant.parse("2047-01-01T00:00:00Z"),
+                                "yyyy-MM-dd"
+                        ))
                         .build())
                 .additionalneeds(faker.videoGame().title())
                 .build();

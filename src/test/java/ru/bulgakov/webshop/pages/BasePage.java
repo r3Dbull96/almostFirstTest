@@ -34,7 +34,7 @@ public class BasePage {
         return new CatalogPage();
     }
 
-    @Step("Получить счетчик продуктов из пункта меню корзины")
+    @Step("Получить счетчик продуктов из пункта меню")
     public String getProductCounterFromMenu() {
         return productCounterFromMenu.getText();
     }

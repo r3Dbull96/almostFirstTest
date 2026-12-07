@@ -1,4 +1,4 @@
-package ru.bulgakov.booking;
+package ru.bulgakov.booking.tests;
 
 import org.junit.jupiter.api.BeforeAll;
 

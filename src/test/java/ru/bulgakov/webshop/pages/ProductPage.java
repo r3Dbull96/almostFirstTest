@@ -4,13 +4,12 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import io.qameta.allure.Step;
 
-import static com.codeborne.selenide.Condition.text;
-import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
 public class ProductPage extends BasePage {
-    private final ElementsCollection processorsList = $$("dl dd ul li").get(0).$$("li input");
+    private final ElementsCollection processorsList = $$("dl dd ul").get(0).$$("li input");
     private final SelenideElement quantityInput = $("input.qty-input");
     private final SelenideElement addToCartButton = $("input.add-to-cart-button");
     private final SelenideElement notificationOfAdd = $("div.bar-notification.success");
@@ -21,7 +20,7 @@ public class ProductPage extends BasePage {
 
     @Step("Выбрать процессор с индексом {processorIndex}")
     public ProductPage selectProcessor(int processorIndex) {
-        processorsList.get(processorIndex).click();
+        processorsList.get(processorIndex).shouldBe(clickable).click();
         return this;
     }
 

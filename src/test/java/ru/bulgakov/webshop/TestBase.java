@@ -17,8 +17,6 @@ import ru.bulgakov.webshop.util.AttachManager;
 import java.net.URI;
 import java.time.Duration;
 
-import static com.codeborne.selenide.Selenide.clearBrowserCookies;
-import static com.codeborne.selenide.Selenide.clearBrowserLocalStorage;
 import static com.codeborne.selenide.Selenide.closeWebDriver;
 import static ru.bulgakov.webshop.config.Config.*;
 
@@ -33,6 +31,7 @@ public class TestBase {
         Configuration.browserSize = config.browserSize();
         Configuration.browser = config.browser();
         Configuration.timeout = config.timeout();
+        Configuration.pageLoadStrategy = "eager";
     }
 
     @BeforeEach
@@ -63,16 +62,16 @@ public class TestBase {
             return;
         }
 
-        AttachManager.takeScreenshot();
-        AttachManager.pageSource();
-        AttachManager.browserConsoleLogs();
+        try {
+            AttachManager.takeScreenshot();
+            AttachManager.pageSource();
+            AttachManager.browserConsoleLogs();
 
-        if ("remote".equals(config.run())) {
-            AttachManager.addVideo();
+            if ("remote".equals(config.run())) {
+                AttachManager.addVideo();
+            }
+        } finally {
+            closeWebDriver();
         }
-
-        clearBrowserCookies();
-        clearBrowserLocalStorage();
-        closeWebDriver();
     }
 }
